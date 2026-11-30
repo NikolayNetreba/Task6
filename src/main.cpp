@@ -11,6 +11,7 @@
 const char* file_name = "data.txt";
 
 const size_t BUFFER_SIZE = 128;
+const size_t SPEECH_BUF_SIZE = 1024;
 #define BUF_SIZE "127"
 
 #define DUMP(tree, idx)                                 \
@@ -177,6 +178,18 @@ bool ask_que(const char* que) {
     return false;
 }
 
+void fill_node(Tree* tree, int* child_idx, const char* val){
+    assert(tree);
+    assert(val);
+    assert(child_idx);
+
+    *child_idx = tree->free;
+    tree->data[tree->free].val = val;
+    tree->data[tree->free].left_child_idx = -1;
+    tree->data[tree->free].right_child_idx = -1;
+
+    tree->free++;
+}
 void add_new_node(Tree* tree, int old_node_idx) {
     assert(tree);
 
@@ -196,20 +209,11 @@ void add_new_node(Tree* tree, int old_node_idx) {
 
     const char* temp = old_node->val;
     old_node->val = strdup(buffer2);
+    assert(old_node->val);
 
-    old_node->left_child_idx = tree->free;
-    tree->data[tree->free].val = strdup(buffer1);
-    tree->data[tree->free].left_child_idx = -1;
-    tree->data[tree->free].right_child_idx = -1;
+    fill_node(tree, &old_node->left_child_idx, strdup(buffer1));
 
-    tree->free++;
-
-    old_node->right_child_idx = tree->free;
-    tree->data[tree->free].val = temp;
-    tree->data[tree->free].left_child_idx = -1;
-    tree->data[tree->free].right_child_idx = -1;
-
-    tree->free++;
+    fill_node(tree, &old_node->right_child_idx, temp);
 }
 
 void guess_word(Tree* tree, int idx) {
@@ -363,32 +367,118 @@ void input_object(char* val) {
     while ((ch = getchar()) != '\n' && ch != EOF) { }
 }
 
-void write_comare_stack_inf(PathStack* st_1, PathStack* st_2) {
-    assert(st_1);
-    assert(st_2);
+static void append_diff_path(const Tree* tree, int start_node, bool first_dir,
+                             PathStack* st, char* buf, size_t buf_size, size_t* pos) {
+    int node = start_node;
+    bool dir = first_dir;
+
+    while (1) {
+        if (*pos >= buf_size) break;
+
+        *pos += (size_t)snprintf(buf + *pos, buf_size - *pos, " %s%s",
+                                 dir ? "" : "не ", tree->data[node].val);
+        node = dir ? tree->data[node].left_child_idx : tree->data[node].right_child_idx;
+
+        if (st->free == 0) break;
+        dir = stack_pop(st);
+    }
+
+    if (*pos < buf_size) {
+        *pos += (size_t)snprintf(buf + *pos, buf_size - *pos, "\n");
+    }
 }
 
+void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
+                             PathStack* st_1, PathStack* st_2,
+                             char* out_buf, size_t buf_size) {
+    assert(tree);
+    assert(def_1);
+    assert(def_2);
+    assert(st_1);
+    assert(st_2);
+    assert(out_buf);
+
+    size_t pos = 0;
+    out_buf[0] = '\0';
+
+    if (strcmp(def_1, def_2) == 0) {
+        snprintf(out_buf, buf_size, "Это один и тот же объект: %s\n", def_1);
+        return;
+    }
+
+    int cur = tree->root;
+    bool has_common = false;
+    bool dir_1 = false;
+    bool dir_2 = false;
+
+    // 1. Общие признаки
+    while (st_1->free > 0 && st_2->free > 0) {
+        dir_1 = stack_pop(st_1);
+        dir_2 = stack_pop(st_2);
+
+        if (dir_1 != dir_2) {
+            break;
+        }
+
+        if (!has_common) {
+            pos += (size_t)snprintf(out_buf + pos, buf_size - pos,
+                                    "%s и %s похожи тем, что они", def_1, def_2);
+            has_common = true;
+        }
+
+        pos += (size_t)snprintf(out_buf + pos, buf_size - pos, " %s%s",
+                                dir_1 ? "" : "не ", tree->data[cur].val);
+        cur = dir_1 ? tree->data[cur].left_child_idx : tree->data[cur].right_child_idx;
+    }
+
+    if (has_common) {
+        pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "\n");
+    } else {
+        pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "Схожеств нет\n");
+    }
+
+    // 2. Отличия
+    pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "%s", def_1);
+    append_diff_path(tree, cur, dir_1, st_1, out_buf, buf_size, &pos);
+
+    pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "%s", def_2);
+    append_diff_path(tree, cur, dir_2, st_2, out_buf, buf_size, &pos);
+}
 void compare_words(Tree* tree) {
     assert(tree);
 
     char def_1[BUFFER_SIZE] = { };
     char def_2[BUFFER_SIZE] = { };
 
-    PathStack st_1 = stack_initialization(ceil_log2(tree->free));
-    PathStack st_2 = stack_initialization(ceil_log2(tree->free));
+    size_t cap = (size_t)ceil_log2(tree->free > 1 ? tree->free : 2);
+    PathStack st_1 = stack_initialization(cap);
+    PathStack st_2 = stack_initialization(cap);
 
     input_object(def_1);
     input_object(def_2);
 
-    bool is_find_1 = false;
-    // graph_traversal(tree, tree->root, def_1, &is_find_1, &st_1);
-    //  обработка ошибок
+    if (!graph_traversal(tree, tree->root, def_1, &st_1)) {
+        printf("Ууупс, походу %s нет в моей базе. Попробуй еще раз\n", def_1);
+        stack_destroy(&st_1);
+        stack_destroy(&st_2);
+        return;
+    }
 
-    bool is_find_2 = false;
-    // graph_traversal(tree, tree->root, def_2, &is_find_2, &st_2);
-    //  обработка ошибок
+    if (!graph_traversal(tree, tree->root, def_2, &st_2)) {
+        printf("Ууупс, походу %s нет в моей базе. Попробуй еще раз\n", def_2);
+        stack_destroy(&st_1);
+        stack_destroy(&st_2);
+        return;
+    }
+
+    char speech_buf[SPEECH_BUF_SIZE] = { };
+    write_compare_stack_inf(tree, def_1, def_2, &st_1, &st_2, speech_buf, sizeof(speech_buf));
+
+    printf("%s", speech_buf);
+    // здесь передаёшь speech_buf в синтезатор речи (например, espeak / festival)
 
     stack_destroy(&st_1);
+    stack_destroy(&st_2);
 }
 
 void handle_op(Tree* tree, UserOp op) {

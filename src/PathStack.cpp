@@ -33,6 +33,16 @@ void stack_push(PathStack* st, bool is_yes) {
     st->free++;
 }
 
+bool stack_pop(PathStack* st){
+    assert(st);
+
+    st->free--;
+    bool res = st->data[st->free];
+    st->data[st->free] = 0;
+
+    return res;
+}
+
 char* build_path_string(Tree* tree, int start_idx, PathStack* st, int from_pos, int to_pos) {
     assert(tree);
     assert(st);
