@@ -1,26 +1,37 @@
 #include "verify.h"
-#include "Tree.h"
-#include <stdio.h>
 
 static const char* tree_error_str(Tree_error err) {
     switch (err) {
-        case TREE_OK:            return "OK";
-        case TREE_NULL_PTR:      return "Tree pointer is NULL";
-        case TREE_LOOP:          return "Cycle or unreachable nodes detected";
-        case TREE_BAD_FREE:      return "Invalid tree->free value";
-        case TREE_BAD_CAPACITY:  return "Invalid tree->capacity value";
-        case TREE_DATA_NULL:     return "tree->data is NULL";
-        case TREE_NODE_VAL_NULL: return "Node value string is NULL";
-        case NODE_BAD_CHILD:     return "Node child index is out of bounds";
-        case TREE_HALF_LEAF:     return "Node has only one child (half-leaf)";
-        case TREE_BAD_ROOT:      return "Invalid tree->root index";
-        case TREE_ALLOC_ERR:     return "Memory allocation failed";
-        case TREE_FILE_ERR:      return "File I/O error";
-        default:                 return "Unknown error";
+    case TREE_OK:
+        return "OK";
+    case TREE_NULL_PTR:
+        return "Tree pointer is NULL";
+    case TREE_LOOP:
+        return "Cycle or unreachable nodes detected";
+    case TREE_BAD_FREE:
+        return "Invalid tree->free value";
+    case TREE_BAD_CAPACITY:
+        return "Invalid tree->capacity value";
+    case TREE_DATA_NULL:
+        return "tree->data is NULL";
+    case TREE_NODE_VAL_NULL:
+        return "Node value string is NULL";
+    case NODE_BAD_CHILD:
+        return "Node child index is out of bounds";
+    case TREE_HALF_LEAF:
+        return "Node has only one child (half-leaf)";
+    case TREE_BAD_ROOT:
+        return "Invalid tree->root index";
+    case TREE_ALLOC_ERR:
+        return "Memory allocation failed";
+    case TREE_FILE_ERR:
+        return "File I/O error";
+    default:
+        return "Unknown error";
     }
 }
 
-void dump_error(Tree* tree, Tree_error err, int err_node, LocationInfo info){
+void dump_error(Tree* tree, Tree_error err, int err_node, LocationInfo info) {
     fprintf(stderr, "\n========== TREE ERROR ==========\n");
     fprintf(stderr, "Error:    [%d] %s\n", err, tree_error_str(err));
     fprintf(stderr, "Location: %s:%d in %s()\n", info.file, info.line, info.func);
@@ -28,15 +39,15 @@ void dump_error(Tree* tree, Tree_error err, int err_node, LocationInfo info){
 
     if (tree != NULL) {
         fprintf(stderr, "Tree:     root=%d, free=%d, capacity=%d, data=%p\n",
-                tree->root, tree->free, tree->capacity, (const void*)tree->data);
+            tree->root, tree->free, tree->capacity, (const void*)tree->data);
 
         if (err_node >= 0 && tree->data != NULL && err_node < tree->capacity) {
             const Node* n = &tree->data[err_node];
             fprintf(stderr, "Bad node: idx=%d, val=%s, left=%d, right=%d\n",
-                    err_node,
-                    n->val ? n->val : "NULL",
-                    n->left_child_idx,
-                    n->right_child_idx);
+                err_node,
+                n->val ? n->val : "NULL",
+                n->left_child_idx,
+                n->right_child_idx);
         }
     }
 
@@ -44,7 +55,7 @@ void dump_error(Tree* tree, Tree_error err, int err_node, LocationInfo info){
 }
 
 Tree_error node_verify(Tree* tree, int current_idx, int* err_node) {
-    int left  = tree->data[current_idx].left_child_idx;
+    int left = tree->data[current_idx].left_child_idx;
     int right = tree->data[current_idx].right_child_idx;
     *err_node = current_idx;
 
@@ -107,7 +118,7 @@ Tree_error tree_verify(Tree* tree, LocationInfo info) {
             err = TREE_LOOP;
     }
 
-    if(err != TREE_OK)
+    if (err != TREE_OK)
         dump_error(tree, err, err_node, info);
 
     return err;

@@ -1,6 +1,6 @@
-#define DEBUG
-#include "Akinator.h"
-#include "Tree.h"
+
+#include "akinator.h"
+#include "tree.h"
 #include "verify.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,4 +40,3 @@ int main(int argc, char* argv[]) {
     tree_destroy(&tree);
     return 0;
 }
-

@@ -1,4 +1,9 @@
-typedef enum{
+#pragma once
+
+#include "config.h"
+#include <stdio.h>
+
+typedef enum {
     TREE_OK,
     TREE_NULL_PTR,
     TREE_LOOP,
@@ -25,10 +30,10 @@ void dump_error(Tree* tree, Tree_error err, int err_node, LocationInfo info);
 
 #ifdef DEBUG
 #define TREE_VERIFY(tree) \
-    tree_verify((tree), LocationInfo{ __FILE__, __func__, __LINE__, #tree })
+    tree_verify((tree), LocationInfo { __FILE__, __func__, __LINE__, #tree })
 
 #define DUMP_ERR(tree, err) \
-    dump_error((tree), (err), -1, LocationInfo{ __FILE__, __func__, __LINE__, #tree })
+    dump_error((tree), (err), -1, LocationInfo { __FILE__, __func__, __LINE__, #tree })
 #else
 #define TREE_VERIFY(tree) (TREE_OK)
 #define DUMP_ERR(tree, err)

@@ -1,4 +1,4 @@
-#include "Akinator.h"
+#include "akinator.h"
 #include "stack.h"
 #include "verify.h"
 #include <assert.h>
@@ -9,33 +9,6 @@
 #include <string.h>
 
 #define SPEECH_BUF_SIZE 1024
-
-void handle_op(Tree* tree, UserOp op, const char* file_name) {
-    if (TREE_VERIFY(tree) != TREE_OK)
-        return;
-
-    switch (op) {
-    case GUESS_OP:
-        guess_word(tree, tree->root);
-        break;
-    case SHOW_OP:
-        show_tree(tree);
-        break;
-    case DEFINITION_OP:
-        definition_word(tree);
-        break;
-    case COMPARE_OP:
-        compare_words(tree);
-        break;
-    case SAVE_OP:
-        save_exit(tree, file_name);
-        break;
-    case NO_SAVE_OP:
-        break;
-    default:
-        break;
-    }
-}
 
 int ceil_log2(int x) {
     return (int)ceil(log2(x));
@@ -92,7 +65,6 @@ UserOp get_state() {
         printf("Попробуй еще раз)\n\n");
     }
 }
-
 
 void add_new_node(Tree* tree, int old_node_idx) {
     assert(tree);
@@ -228,7 +200,7 @@ void definition_word(Tree* tree) {
         return;
     }
 
-    stack_t* st = init_stack((size_t)ceil_log2(tree->free > 1 ? tree->free : 2));
+    stack_t* st = STACK_INIT((size_t)ceil_log2(tree->free > 1 ? tree->free : 2), "definition_word");
 
     if (graph_traversal(tree, tree->root, input, st)) {
         if (st->size == 0) {
@@ -244,18 +216,20 @@ void definition_word(Tree* tree) {
 }
 
 static void append_diff_path(const Tree* tree, int start_node, int first_dir,
-                             stack_t* st, char* buf, size_t buf_size, size_t* pos) {
+    stack_t* st, char* buf, size_t buf_size, size_t* pos) {
     int node = start_node;
     int dir = first_dir;
 
     while (1) {
-        if (*pos >= buf_size) break;
+        if (*pos >= buf_size)
+            break;
 
         *pos += (size_t)snprintf(buf + *pos, buf_size - *pos, " %s%s",
-                                 dir ? "" : "не ", tree->data[node].val);
+            dir ? "" : "не ", tree->data[node].val);
         node = dir ? tree->data[node].left_child_idx : tree->data[node].right_child_idx;
 
-        if (st->size == 0) break;
+        if (st->size == 0)
+            break;
         pop_stack(st, &dir);
     }
 
@@ -264,10 +238,9 @@ static void append_diff_path(const Tree* tree, int start_node, int first_dir,
     }
 }
 
-
 void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
-                             stack_t* st_1, stack_t* st_2,
-                             char* out_buf, size_t buf_size) {
+    stack_t* st_1, stack_t* st_2,
+    char* out_buf, size_t buf_size) {
     assert(tree);
     assert(def_1);
     assert(def_2);
@@ -299,12 +272,12 @@ void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
 
         if (!has_common) {
             pos += (size_t)snprintf(out_buf + pos, buf_size - pos,
-                                    "%s и %s похожи тем, что они", def_1, def_2);
+                "%s и %s похожи тем, что они", def_1, def_2);
             has_common = true;
         }
 
         pos += (size_t)snprintf(out_buf + pos, buf_size - pos, " %s%s",
-                                dir_1 ? "" : "не ", tree->data[cur].val);
+            dir_1 ? "" : "не ", tree->data[cur].val);
         cur = dir_1 ? tree->data[cur].left_child_idx : tree->data[cur].right_child_idx;
     }
 
@@ -322,7 +295,6 @@ void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
     append_diff_path(tree, cur, dir_2, st_2, out_buf, buf_size, &pos);
 }
 
-
 void compare_words(Tree* tree) {
     assert(tree);
 
@@ -330,8 +302,8 @@ void compare_words(Tree* tree) {
     char def_2[BUFFER_SIZE] = { };
 
     size_t cap = (size_t)ceil_log2(tree->free > 1 ? tree->free : 2);
-    stack_t *st_1 = init_stack(cap);
-    stack_t *st_2 = init_stack(cap);
+    stack_t* st_1 = STACK_INIT(cap, "compare_words_1");
+    stack_t* st_2 = STACK_INIT(cap, "compare_words_2");
 
     input_object(def_1);
     input_object(def_2);
@@ -358,4 +330,31 @@ void compare_words(Tree* tree) {
 
     destroy_stack(st_1);
     destroy_stack(st_2);
+}
+
+void handle_op(Tree* tree, UserOp op, const char* file_name) {
+    if (TREE_VERIFY(tree) != TREE_OK)
+        return;
+
+    switch (op) {
+    case GUESS_OP:
+        guess_word(tree, tree->root);
+        break;
+    case SHOW_OP:
+        show_tree(tree);
+        break;
+    case DEFINITION_OP:
+        definition_word(tree);
+        break;
+    case COMPARE_OP:
+        compare_words(tree);
+        break;
+    case SAVE_OP:
+        save_exit(tree, file_name);
+        break;
+    case NO_SAVE_OP:
+        break;
+    default:
+        break;
+    }
 }

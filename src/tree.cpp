@@ -1,4 +1,4 @@
-#include "Tree.h"
+#include "tree.h"
 #include "verify.h"
 #include <assert.h>
 #include <fcntl.h>
@@ -125,7 +125,7 @@ Tree_error initialization(Tree* tree, const char** ptr) {
     return TREE_OK;
 }
 
-void fill_node(Tree* tree, int* child_idx, const char* val){
+void fill_node(Tree* tree, int* child_idx, const char* val) {
     assert(tree);
     assert(val);
     assert(child_idx);
@@ -172,8 +172,8 @@ void save_exit(Tree* tree, const char* file_name) {
     fclose(file);
 }
 
-void tree_destroy(Tree* tree){
-    for(int i = 0; i < tree->free; i++){
+void tree_destroy(Tree* tree) {
+    for (int i = 0; i < tree->free; i++) {
         free((void*)tree->data[i].val);
     }
     free(tree->data);
@@ -226,4 +226,3 @@ void show_tree(Tree* tree) {
     system("dot -Tpng graph.dot -o graph.png");
     system("xdg-open graph.png &");
 }
-

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Tree.h"
+#include "tree.h"
 
 typedef enum {
     GUESS_OP,
