@@ -18,17 +18,10 @@ typedef struct {
     int root;
 } Tree;
 
-#define DUMP(tree, idx)                                 \
-    do {                                                \
-        printf("==================================\n"); \
-        text_dump((tree), (idx));                       \
-        printf("==================================\n"); \
-    } while (0)
-
 char* open_and_read_from_file(const char* file_name);
-void initialization(Tree* tree, const char** ptr);
+Tree_error initialization(Tree* tree, const char** ptr);
 int build_tree(Tree* tree, const char** ptr);
-void expand_tree(Tree* tree);
+Tree_error expand_tree(Tree* tree) ;
 void fill_node(Tree* tree, int* child_idx, const char* val);
 void tree_destroy(Tree* tree);
 

@@ -1,4 +1,5 @@
 #include "Tree.h"
+#include "verify.h"
 #include <assert.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -17,12 +18,20 @@ void text_dump(Tree tree, int idx) {
     text_dump(tree, tree.data[idx].right_child_idx);
 }
 
-void expand_tree(Tree* tree) {
-    assert(tree);
+Tree_error expand_tree(Tree* tree) {
+    TREE_VERIFY(tree);
 
-    tree->capacity *= 1.5;
-    tree->data = (Node*)realloc(tree->data, tree->capacity * sizeof(Node));
-    assert(tree->data);
+    int new_cap = tree->capacity * 2 + 1;
+    Node* new_data = (Node*)realloc(tree->data, (size_t)new_cap * sizeof(Node));
+    if (!new_data) {
+        DUMP_ERR(tree, TREE_ALLOC_ERR);
+        return TREE_ALLOC_ERR;
+    }
+
+    tree->data = new_data;
+    tree->capacity = new_cap;
+
+    return TREE_OK;
 }
 
 int build_tree(Tree* tree, const char** ptr) {
@@ -40,7 +49,8 @@ int build_tree(Tree* tree, const char** ptr) {
             return -1;
         }
         if (tree->free >= tree->capacity) {
-            expand_tree(tree);
+            if (expand_tree(tree) != TREE_OK)
+                return -1;
         }
         int current = tree->free;
         tree->free += 1;
@@ -94,7 +104,7 @@ char* open_and_read_from_file(const char* file_name) {
     return buffer;
 }
 
-void initialization(Tree* tree, const char** ptr) {
+Tree_error initialization(Tree* tree, const char** ptr) {
     assert(tree);
     assert(ptr);
 
@@ -107,7 +117,12 @@ void initialization(Tree* tree, const char** ptr) {
 
     tree->data = (Node*)calloc(tree->capacity, sizeof(Node));
 
-    assert(tree->data);
+    if (!tree->data) {
+        DUMP_ERR(tree, TREE_ALLOC_ERR);
+        return TREE_ALLOC_ERR;
+    }
+
+    return TREE_OK;
 }
 
 void fill_node(Tree* tree, int* child_idx, const char* val){
@@ -140,11 +155,15 @@ void save_node(const Tree* tree, int idx, FILE* file) {
     fprintf(file, ")");
 }
 
-void save_exit(Tree* tree) {
-    assert(tree);
+void save_exit(Tree* tree, const char* file_name) {
+    if (TREE_VERIFY(tree) != TREE_OK)
+        return;
 
     FILE* file = fopen(file_name, "w");
-    assert(file);
+    if (!file) {
+        DUMP_ERR(tree, TREE_FILE_ERR);
+        return;
+    }
 
     fprintf(file, "%d ", tree->free + 1);
 
@@ -184,10 +203,14 @@ void dump_node_dot(FILE* file, const Tree* tree, int idx) {
 }
 
 void show_tree(Tree* tree) {
-    assert(tree);
+    if (TREE_VERIFY(tree) != TREE_OK)
+        return;
 
     FILE* file = fopen("graph.dot", "w");
-    assert(file);
+    if (!file) {
+        DUMP_ERR(tree, TREE_FILE_ERR);
+        return;
+    }
 
     fprintf(file, "digraph Tree {\n");
     fprintf(file, "    rankdir=TB;\n");
@@ -203,3 +226,4 @@ void show_tree(Tree* tree) {
     system("dot -Tpng graph.dot -o graph.png");
     system("xdg-open graph.png &");
 }
+

@@ -1,5 +1,6 @@
 #include "Akinator.h"
-#include "PathStack.h"
+#include "stack.h"
+#include "verify.h"
 #include <assert.h>
 #include <math.h>
 #include <stdbool.h>
@@ -9,8 +10,9 @@
 
 #define SPEECH_BUF_SIZE 1024
 
-void handle_op(Tree* tree, UserOp op) {
-    assert(tree);
+void handle_op(Tree* tree, UserOp op, const char* file_name) {
+    if (TREE_VERIFY(tree) != TREE_OK)
+        return;
 
     switch (op) {
     case GUESS_OP:
@@ -26,7 +28,7 @@ void handle_op(Tree* tree, UserOp op) {
         compare_words(tree);
         break;
     case SAVE_OP:
-        save_exit(tree);
+        save_exit(tree, file_name);
         break;
     case NO_SAVE_OP:
         break;
@@ -95,8 +97,10 @@ UserOp get_state() {
 void add_new_node(Tree* tree, int old_node_idx) {
     assert(tree);
 
-    if (tree->free + 2 >= tree->capacity)
-        expand_tree(tree);
+    if (tree->free + 2 >= tree->capacity) {
+        if (expand_tree(tree) != TREE_OK)
+            return;
+    }
 
     Node* old_node = &tree->data[old_node_idx];
 
@@ -116,6 +120,8 @@ void add_new_node(Tree* tree, int old_node_idx) {
     fill_node(tree, &old_node->left_child_idx, strdup(buffer1));
 
     fill_node(tree, &old_node->right_child_idx, temp);
+
+    TREE_VERIFY(tree);
 }
 
 void guess_word(Tree* tree, int idx) {
@@ -137,7 +143,7 @@ void guess_word(Tree* tree, int idx) {
     }
 }
 
-bool graph_traversal(Tree* tree, int idx, const char* key, PathStack* st) {
+bool graph_traversal(Tree* tree, int idx, const char* key, stack_t* st) {
     assert(tree);
     assert(key);
     assert(st);
@@ -153,20 +159,19 @@ bool graph_traversal(Tree* tree, int idx, const char* key, PathStack* st) {
     }
 
     if (graph_traversal(tree, node->left_child_idx, key, st)) {
-        stack_push(st, true);
+        push_stack(st, 1);
         return true;
     }
 
     if (graph_traversal(tree, node->right_child_idx, key, st)) {
-        stack_push(st, false);
+        push_stack(st, 0);
         return true;
     }
 
     return false;
 }
 
-
-char* build_path_string(Tree* tree, int start_idx, PathStack* st, int from_pos, int to_pos) {
+char* build_path_string(Tree* tree, int start_idx, stack_t* st, int from_pos, int to_pos) {
     assert(tree);
     assert(st);
 
@@ -203,7 +208,7 @@ char* build_path_string(Tree* tree, int start_idx, PathStack* st, int from_pos, 
     return buf;
 }
 
-void stack_print(Tree* tree, int start_idx, PathStack* st, int from_pos, int to_pos) {
+void stack_print(Tree* tree, int start_idx, stack_t* st, int from_pos, int to_pos) {
     assert(tree);
     assert(st);
 
@@ -223,25 +228,25 @@ void definition_word(Tree* tree) {
         return;
     }
 
-    PathStack st = stack_initialization((size_t)ceil_log2(tree->free > 1 ? tree->free : 2));
+    stack_t* st = init_stack((size_t)ceil_log2(tree->free > 1 ? tree->free : 2));
 
-    if (graph_traversal(tree, tree->root, input, &st)) {
-        if (st.free == 0) {
+    if (graph_traversal(tree, tree->root, input, st)) {
+        if (st->size == 0) {
             printf("%s — корень/единственный узел без признаков\n", input);
         } else {
-            stack_print(tree, tree->root, &st, (int)st.free - 1, 0);
+            stack_print(tree, tree->root, st, st->size - 1, 0);
         }
     } else {
         printf("Такого объекта не найдено :(\n");
     }
 
-    stack_destroy(&st);
+    destroy_stack(st);
 }
 
-static void append_diff_path(const Tree* tree, int start_node, bool first_dir,
-                             PathStack* st, char* buf, size_t buf_size, size_t* pos) {
+static void append_diff_path(const Tree* tree, int start_node, int first_dir,
+                             stack_t* st, char* buf, size_t buf_size, size_t* pos) {
     int node = start_node;
-    bool dir = first_dir;
+    int dir = first_dir;
 
     while (1) {
         if (*pos >= buf_size) break;
@@ -250,8 +255,8 @@ static void append_diff_path(const Tree* tree, int start_node, bool first_dir,
                                  dir ? "" : "не ", tree->data[node].val);
         node = dir ? tree->data[node].left_child_idx : tree->data[node].right_child_idx;
 
-        if (st->free == 0) break;
-        dir = stack_pop(st);
+        if (st->size == 0) break;
+        pop_stack(st, &dir);
     }
 
     if (*pos < buf_size) {
@@ -261,7 +266,7 @@ static void append_diff_path(const Tree* tree, int start_node, bool first_dir,
 
 
 void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
-                             PathStack* st_1, PathStack* st_2,
+                             stack_t* st_1, stack_t* st_2,
                              char* out_buf, size_t buf_size) {
     assert(tree);
     assert(def_1);
@@ -280,13 +285,13 @@ void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
 
     int cur = tree->root;
     bool has_common = false;
-    bool dir_1 = false;
-    bool dir_2 = false;
+    int dir_1 = false;
+    int dir_2 = false;
 
     // 1. Общие признаки
-    while (st_1->free > 0 && st_2->free > 0) {
-        dir_1 = stack_pop(st_1);
-        dir_2 = stack_pop(st_2);
+    while (st_1->size > 0 && st_2->size > 0) {
+        pop_stack(st_1, &dir_1);
+        pop_stack(st_2, &dir_2);
 
         if (dir_1 != dir_2) {
             break;
@@ -325,32 +330,32 @@ void compare_words(Tree* tree) {
     char def_2[BUFFER_SIZE] = { };
 
     size_t cap = (size_t)ceil_log2(tree->free > 1 ? tree->free : 2);
-    PathStack st_1 = stack_initialization(cap);
-    PathStack st_2 = stack_initialization(cap);
+    stack_t *st_1 = init_stack(cap);
+    stack_t *st_2 = init_stack(cap);
 
     input_object(def_1);
     input_object(def_2);
 
-    if (!graph_traversal(tree, tree->root, def_1, &st_1)) {
+    if (!graph_traversal(tree, tree->root, def_1, st_1)) {
         printf("Ууупс, походу %s нет в моей базе. Попробуй еще раз\n", def_1);
-        stack_destroy(&st_1);
-        stack_destroy(&st_2);
+        destroy_stack(st_1);
+        destroy_stack(st_2);
         return;
     }
 
-    if (!graph_traversal(tree, tree->root, def_2, &st_2)) {
+    if (!graph_traversal(tree, tree->root, def_2, st_2)) {
         printf("Ууупс, походу %s нет в моей базе. Попробуй еще раз\n", def_2);
-        stack_destroy(&st_1);
-        stack_destroy(&st_2);
+        destroy_stack(st_1);
+        destroy_stack(st_2);
         return;
     }
 
     char speech_buf[SPEECH_BUF_SIZE] = { };
-    write_compare_stack_inf(tree, def_1, def_2, &st_1, &st_2, speech_buf, sizeof(speech_buf));
+    write_compare_stack_inf(tree, def_1, def_2, st_1, st_2, speech_buf, sizeof(speech_buf));
 
     printf("%s", speech_buf);
     // здесь передаёшь speech_buf в синтезатор речи (например, espeak / festival)
 
-    stack_destroy(&st_1);
-    stack_destroy(&st_2);
+    destroy_stack(st_1);
+    destroy_stack(st_2);
 }
