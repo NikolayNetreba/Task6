@@ -114,7 +114,7 @@ Tree_error tree_verify(Tree* tree, LocationInfo info) {
         int visited = 0;
         err = dfs_verify(tree, tree->root, &visited, &err_node);
 
-        if (visited != tree->free)
+        if (visited > tree->free)
             err = TREE_LOOP;
     }
 

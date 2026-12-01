@@ -5,6 +5,38 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+void test_2_TREE_LOOP(Tree* tree) {
+    tree->data[1].left_child_idx = 0;
+}
+
+void test_3_BAD_FREE(Tree* tree) {
+    tree->free = 100000;
+}
+
+void test_4_BAD_CAPACITY(Tree* tree) {
+    tree->capacity = -10;
+}
+
+void test_5_DATA_NULL(Tree* tree) {
+    tree->data = NULL;
+}
+
+void test_6_NODE_VAL_NULL(Tree* tree) {
+    tree->data[0].val = NULL;
+}
+
+void test_7_BAD_CHILD(Tree* tree) {
+    tree->data[0].left_child_idx = 10000;
+}
+
+void test_8_HALF(Tree* tree) {
+    tree->data[1].left_child_idx = -1;
+}
+
+void test_9_BAD_ROOT(Tree* tree) {
+    tree->root = -10;
+}
+
 int main(int argc, char* argv[]) {
     const char* file_name = (argc == 2) ? argv[1] : "data.txt";
 
@@ -25,6 +57,15 @@ int main(int argc, char* argv[]) {
     tree.root = build_tree(&tree, &ptr);
 
     free(file_buf);
+
+    // test_2_TREE_LOOP(&tree);
+    // test_3_BAD_FREE(&tree);
+    // test_4_BAD_CAPACITY(&tree);
+    // test_5_DATA_NULL(&tree);
+    // test_6_NODE_VAL_NULL(&tree);
+    // test_7_BAD_CHILD(&tree);
+    // test_8_HALF(&tree);
+    // test_9_BAD_ROOT(&tree);
 
     if (TREE_VERIFY(&tree) != TREE_OK) {
         tree_destroy(&tree);
