@@ -10,12 +10,28 @@
 
 #define SPEECH_BUF_SIZE 1024
 
+void make_aki_speak(const char* val) {
+    printf("%s\n", val);
+
+    char buf[SPEECH_BUF_SIZE] = { };
+    snprintf(buf, SPEECH_BUF_SIZE, "{ echo \"%s\" | /home/nik/Downloads/piper/piper --model /home/nik/projects/Task6/tts/ru_RU-ruslan-medium.onnx --output_file /home/nik/projects/Task6/tts/output.wav && pw-play /home/nik/projects/Task6/tts/output.wav;} > /dev/null 2>&1", val);
+
+    system(buf);
+}
+
+void start_speak(const char* val) {
+    char buf[SPEECH_BUF_SIZE] = { };
+    snprintf(buf, SPEECH_BUF_SIZE, "pw-play /home/nik/projects/Task6/tts/%s", val);
+
+    system(buf);
+}
+
 int ceil_log2(int x) {
     return (int)ceil(log2(x));
 }
 
 void input_object(char* val) {
-    printf("Назовите объект: ");
+    make_aki_speak("Назовите объект: ");
     scanf(" %" BUF_SIZE "[^\n]", val);
 
     int ch = 0;
@@ -24,9 +40,11 @@ void input_object(char* val) {
 
 bool ask_que(const char* que) {
     char input[BUFFER_SIZE] = { };
+    char print_buf[BUFFER_SIZE] = { };
 
     while (1) {
-        printf("это %s?\n", que);
+        snprintf(print_buf, BUFFER_SIZE, "это %s?", que);
+        make_aki_speak(print_buf);
 
         scanf(" %" BUF_SIZE "[^\n]", input);
 
@@ -35,7 +53,7 @@ bool ask_que(const char* que) {
         if (strcmp(input, "нет") == 0)
             return false;
 
-        printf("Попробуй еще раз)\n\n");
+        make_aki_speak("Попробуй еще раз)\n");
     }
 
     return false;
@@ -46,6 +64,7 @@ UserOp get_state() {
 
     while (1) {
         printf("Что вы желаете: [о]тгадать, [д]ать определение,\n[с]равнить объекты, [п]оказать дерево, [в]ыйти с сохранением или [б]ез него?\n");
+        start_speak("get_state_1.wav");
 
         scanf(" %" BUF_SIZE "[^\n]", input);
 
@@ -62,7 +81,7 @@ UserOp get_state() {
         if (strcmp(input, "б") == 0)
             return NO_SAVE_OP;
 
-        printf("Попробуй еще раз)\n\n");
+        make_aki_speak("Попробуй еще раз)\n");
     }
 }
 
@@ -76,12 +95,15 @@ void add_new_node(Tree* tree, int old_node_idx) {
 
     Node* old_node = &tree->data[old_node_idx];
 
-    printf("Кто же это?\n");
+    make_aki_speak("Кто же это?");
 
     char buffer1[BUFFER_SIZE] = { };
     scanf(" %" BUF_SIZE "[^\n]", buffer1);
 
-    printf("Чем %s отличается от %s?\n", buffer1, old_node->val);
+    char print_buffer[SPEECH_BUF_SIZE];
+    snprintf(print_buffer, SPEECH_BUF_SIZE, "Чем %s отличается от %s?", buffer1, old_node->val);
+    make_aki_speak(print_buffer);
+
     char buffer2[BUFFER_SIZE] = { };
     scanf(" %" BUF_SIZE "[^\n]", buffer2);
 
@@ -102,7 +124,7 @@ void guess_word(Tree* tree, int idx) {
     bool is_it_yes = ask_que(tree->data[idx].val);
     if (is_it_yes) {
         if (tree->data[idx].left_child_idx == -1) {
-            printf("Я же говорил!\n");
+            make_aki_speak("Я же говорил!");
         } else {
             guess_word(tree, tree->data[idx].left_child_idx);
         }
@@ -185,9 +207,9 @@ void stack_print(Tree* tree, int start_idx, stack_t* st, int from_pos, int to_po
     assert(st);
 
     char* line = build_path_string(tree, start_idx, st, from_pos, to_pos);
-    printf("%s\n", line);
 
-    // Здесь же удобно вызвать функцию синтеза речи: speak_text(line);
+    make_aki_speak(line);
+
     free(line);
 }
 
@@ -195,7 +217,8 @@ void definition_word(Tree* tree) {
     assert(tree);
 
     char input[BUFFER_SIZE] = { };
-    printf("Назовите объект: ");
+    start_speak("name_object.wav");
+
     if (scanf(" %" BUF_SIZE "[^\n]", input) != 1) {
         return;
     }
@@ -204,12 +227,14 @@ void definition_word(Tree* tree) {
 
     if (graph_traversal(tree, tree->root, input, st)) {
         if (st->size == 0) {
-            printf("%s — корень/единственный узел без признаков\n", input);
+            char print_buf[SPEECH_BUF_SIZE] = { };
+            snprintf(print_buf, SPEECH_BUF_SIZE, "%s — корень/единственный узел без признаков\n", input);
+            make_aki_speak(print_buf);
         } else {
             stack_print(tree, tree->root, st, st->size - 1, 0);
         }
     } else {
-        printf("Такого объекта не найдено :(\n");
+        make_aki_speak("Такого объекта не найдено :(\n");
     }
 
     destroy_stack(st);
@@ -234,7 +259,7 @@ static void append_diff_path(const Tree* tree, int start_node, int first_dir,
     }
 
     if (*pos < buf_size) {
-        *pos += (size_t)snprintf(buf + *pos, buf_size - *pos, "\n");
+        *pos += (size_t)snprintf(buf + *pos, buf_size - *pos, ".\n");
     }
 }
 
@@ -261,7 +286,7 @@ void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
     int dir_1 = false;
     int dir_2 = false;
 
-    // 1. Общие признаки
+    // Общие признаки
     while (st_1->size > 0 && st_2->size > 0) {
         pop_stack(st_1, &dir_1);
         pop_stack(st_2, &dir_2);
@@ -282,12 +307,12 @@ void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
     }
 
     if (has_common) {
-        pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "\n");
+        pos += (size_t)snprintf(out_buf + pos, buf_size - pos, ".\n");
     } else {
-        pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "Схожеств нет\n");
+        pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "Схожеств нет.\n");
     }
 
-    // 2. Отличия
+    // Отличия
     pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "%s", def_1);
     append_diff_path(tree, cur, dir_1, st_1, out_buf, buf_size, &pos);
 
@@ -309,14 +334,20 @@ void compare_words(Tree* tree) {
     input_object(def_2);
 
     if (!graph_traversal(tree, tree->root, def_1, st_1)) {
-        printf("Ууупс, походу %s нет в моей базе. Попробуй еще раз\n", def_1);
+        char print_buf[SPEECH_BUF_SIZE] = { };
+        snprintf(print_buf, SPEECH_BUF_SIZE, "Ууупс, походу %s нет в моей базе. Попробуй еще раз", def_1);
+        make_aki_speak(print_buf);
+
         destroy_stack(st_1);
         destroy_stack(st_2);
         return;
     }
 
     if (!graph_traversal(tree, tree->root, def_2, st_2)) {
-        printf("Ууупс, походу %s нет в моей базе. Попробуй еще раз\n", def_2);
+        char print_buf[SPEECH_BUF_SIZE] = { };
+        snprintf(print_buf, SPEECH_BUF_SIZE, "Ууупс, походу %s нет в моей базе. Попробуй еще раз", def_2);
+        make_aki_speak(print_buf);
+
         destroy_stack(st_1);
         destroy_stack(st_2);
         return;
@@ -325,8 +356,7 @@ void compare_words(Tree* tree) {
     char speech_buf[SPEECH_BUF_SIZE] = { };
     write_compare_stack_inf(tree, def_1, def_2, st_1, st_2, speech_buf, sizeof(speech_buf));
 
-    printf("%s", speech_buf);
-    // здесь передаёшь speech_buf в синтезатор речи (например, espeak / festival)
+    make_aki_speak(speech_buf);
 
     destroy_stack(st_1);
     destroy_stack(st_2);
