@@ -46,50 +46,92 @@
 # Компиляция и запуск
 - Можно скомпилировать используя makefile - make.
 - И запустить -./akinator
+- НЕ ЗАБУДТЕ СКАЧАТЬ Piper TTS
 
 # Фичи
 - **Пиздит дохуя** - С помощью синтеза речи, он проговаривает все свои реплики.
 - **Распечатка графа**
+- **Локальные мемы**
 
-# Пример ошибок
+# Пример вывода дерева
+![tree](images/image.png)
+
+# Пример работы
 <details>
-<summary>Пользователь ввел аргумент выходящй за границы списка</summary>
+<summary>Отгадать слово</summary>
 
-![Test1](images/test1.png)
+![Work1](images/work1.png)
 </details>
 
 <details>
-<summary>Сломанный next вышел за границы</summary>
+<summary>Дать определение</summary>
+
+![Work2](images/work2.png)
+</details>
+
+<details>
+<summary>Сравнить объекты</summary>
+
+![Work3](images/work3.png)
+</details>
+
+# Пример ошибок
+<details>
+<summary>Зацикленное дерево</summary>
+
+![Test1](images/test1.png)
+
+</details>
+
+<details>
+<summary>Cломанный free (free > capacity or free < 0)</summary>
 
 ![Test2](images/test2.png)
 </details>
 
 <details>
-<summary>Сломанный prev вышел за границы</summary>
+<summary>Сломанный capacity (capacity < 0) </summary>
 
 ![Test3](images/test3.png)
 </details>
 
 <details>
-<summary>Сломанный next</summary>
+<summary>data is NULL</summary>
 
 ![Test4](images/test4.png)
 </details>
 
 <details>
-<summary>free вышел за границы</summary>
+<summary> Элемент дерева NULL</summary>
 
 ![Test5](images/test5.png)
 </details>
 
 <details>
-<summary>Сломанный свободный элемент</summary>
+<summary>Сломанный ребёнок (child < 0 or child > free) </summary>
 
 ![Test6](images/test6.png)
 </details>
 
+<details>
+<summary>У узла только один ребенок</summary>
+
+![Test7](images/test7.png)
+</details>
+
+<details>
+<summary>Cломанный корень</summary>
+
+![Test8](images/test8.png)
+</details>
+
+# Piper TTS
+Для синтеза речи в проекте используется [Piper TTS](https://github.com/OHF-Voice/piper1-gpl.git) — быстрый локальный нейросетевой движок (работает офлайн).
+Чтобы всё заработало, скачайте движок и укажите актуальный путь к нему в функции make_aki_speak().
+
 # Благодарности
-Спасибо [Майкл Хансен] (https://github.com/OHF-Voice/piper1-gpl.git) за разработку Piper TTS
+Спасибо [Майкл Хансен](https://github.com/OHF-Voice/piper1-gpl.git) за разработку Piper TTS
+
 Cпасибо [Тимофею Сидорову](https://github.com/2210223t-lang) за помощь в тестировании при разработки этого проекта
 
 Cпасибо [Деду](https://wiki.mipt.tech/index.php/%D0%94%D0%B5%D0%B4%D0%B8%D0%BD%D1%81%D0%BA%D0%B8%D0%B9_%D0%98%D0%BB%D1%8C%D1%8F_%D0%A0%D1%83%D0%B4%D0%BE%D0%BB%D1%8C%D1%84%D0%BE%D0%B2%D0%B8%D1%87) - За победу.

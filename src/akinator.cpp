@@ -240,8 +240,7 @@ void definition_word(Tree* tree) {
     destroy_stack(st);
 }
 
-static void append_diff_path(const Tree* tree, int start_node, int first_dir,
-    stack_t* st, char* buf, size_t buf_size, size_t* pos) {
+static void append_diff_path(const Tree* tree, int start_node, int first_dir, stack_t* st, char* buf, size_t buf_size, size_t* pos) { // сделать одну общую функцию которая печатает свойства. идия от сданой позиции, до заданой
     int node = start_node;
     int dir = first_dir;
 
@@ -282,9 +281,12 @@ void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
     }
 
     int cur = tree->root;
-    bool has_common = false;
+    bool has_common = false; // TODO сделать более логичное название
     int dir_1 = false;
     int dir_2 = false;
+
+    pos += (size_t)snprintf(out_buf + pos, buf_size - pos,
+        "%s и %s похожи тем, что они", def_1, def_2);
 
     // Общие признаки
     while (st_1->size > 0 && st_2->size > 0) {
@@ -295,12 +297,6 @@ void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
             break;
         }
 
-        if (!has_common) {
-            pos += (size_t)snprintf(out_buf + pos, buf_size - pos,
-                "%s и %s похожи тем, что они", def_1, def_2);
-            has_common = true;
-        }
-
         pos += (size_t)snprintf(out_buf + pos, buf_size - pos, " %s%s",
             dir_1 ? "" : "не ", tree->data[cur].val);
         cur = dir_1 ? tree->data[cur].left_child_idx : tree->data[cur].right_child_idx;
@@ -309,7 +305,7 @@ void write_compare_stack_inf(Tree* tree, const char* def_1, const char* def_2,
     if (has_common) {
         pos += (size_t)snprintf(out_buf + pos, buf_size - pos, ".\n");
     } else {
-        pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "Схожеств нет.\n");
+        pos += (size_t)snprintf(out_buf + pos, buf_size - pos, "Сходств нет.\n");
     }
 
     // Отличия
@@ -326,7 +322,7 @@ void compare_words(Tree* tree) {
     char def_1[BUFFER_SIZE] = { };
     char def_2[BUFFER_SIZE] = { };
 
-    size_t cap = (size_t)ceil_log2(tree->free > 1 ? tree->free : 2);
+    size_t cap = (size_t)ceil_log2(tree->free > 1 ? tree->free : 2); // TODO сделать константу
     stack_t* st_1 = STACK_INIT(cap, "compare_words_1");
     stack_t* st_2 = STACK_INIT(cap, "compare_words_2");
 

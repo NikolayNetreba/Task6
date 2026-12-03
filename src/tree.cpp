@@ -187,17 +187,17 @@ void dump_node_dot(FILE* file, const Tree* tree, int idx) {
 
     const Node* node = &tree->data[idx];
 
-#ifdef DEBUG
-    fprintf(file,
-        "    node_%d [shape=record, label=\"{index = %d | {left = %d | right = %d} | val = %s}\"];\n",
-        idx,
-        idx,
-        node->left_child_idx,
-        node->right_child_idx,
-        node->val);
-#else
+    // #ifdef DEBUG
+    //     fprintf(file,
+    //         "    node_%d [shape=record, label=\"{index = %d | {left = %d | right = %d} | val = %s}\"];\n",
+    //         idx,
+    //         idx,
+    //         node->left_child_idx,
+    //         node->right_child_idx,
+    //         node->val);
+    // #else
     fprintf(file, "    node_%d [label=\"%s\"];\n", idx, node->val);
-#endif
+    // #endif
 
     if (node->left_child_idx != -1) {
         fprintf(file, "    node_%d -> node_%d [label=\" ДА\", color=\"#44C744\", fontcolor=\"#44C744\"];\n",
@@ -233,6 +233,6 @@ void show_tree(Tree* tree) {
     fprintf(file, "}\n");
     fclose(file);
 
-    system("dot -Tpng graph.dot -o graph.png");
-    system("xdg-open graph.png &");
+    system("dot -Tsvg graph.dot -o graph.svg");
+    system("xdg-open graph.svg &");
 }
