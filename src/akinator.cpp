@@ -43,7 +43,7 @@ bool ask_que(const char* que) {
     char print_buf[BUFFER_SIZE] = { };
 
     while (1) {
-        snprintf(print_buf, BUFFER_SIZE, "это %s?", que);
+        snprintf(print_buf, BUFFER_SIZE, "%s?", que);
         make_aki_speak(print_buf);
 
         scanf(" %" BUF_SIZE "[^\n]", input);

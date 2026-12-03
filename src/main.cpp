@@ -47,7 +47,7 @@ int main(int argc, char* argv[]) {
     }
 
     const char* ptr = file_buf;
-    Tree tree = { 0 };
+    Tree tree = { };
 
     if (initialization(&tree, &ptr) != TREE_OK) {
         free(file_buf);

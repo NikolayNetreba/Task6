@@ -179,7 +179,7 @@ void tree_destroy(Tree* tree) {
     free(tree->data);
 }
 
-//================= DUMP ==========================
+//================= DUMP TREE ==========================
 void dump_node_dot(FILE* file, const Tree* tree, int idx) {
     if (idx == -1) {
         return;
@@ -187,7 +187,17 @@ void dump_node_dot(FILE* file, const Tree* tree, int idx) {
 
     const Node* node = &tree->data[idx];
 
-    fprintf(file, "    node_%d [label=\"\\\"%s\\\"\"];\n", idx, node->val);
+#ifdef DEBUG
+    fprintf(file,
+        "    node_%d [shape=record, label=\"{index = %d | {left = %d | right = %d} | val = %s}\"];\n",
+        idx,
+        idx,
+        node->left_child_idx,
+        node->right_child_idx,
+        node->val);
+#else
+    fprintf(file, "    node_%d [label=\"%s\"];\n", idx, node->val);
+#endif
 
     if (node->left_child_idx != -1) {
         fprintf(file, "    node_%d -> node_%d [label=\" ДА\", color=\"#44C744\", fontcolor=\"#44C744\"];\n",
@@ -215,7 +225,7 @@ void show_tree(Tree* tree) {
     fprintf(file, "digraph Tree {\n");
     fprintf(file, "    rankdir=TB;\n");
     fprintf(file, "    splines=line;\n");
-    fprintf(file, "    node [shape=box, style=\"rounded,filled\", fillcolor=\"#E6F3FF\", color=\"#4A90E2\", fontcolor=\"#000000\", penwidth=1.5];\n");
+    fprintf(file, "    node [shape=record, style=filled, fillcolor=\"#E6F3FF\", color=\"#4A90E2\", fontcolor=\"#000000\", penwidth=1.5];\n");
     fprintf(file, "    edge [penwidth=1.2];\n\n");
 
     dump_node_dot(file, tree, tree->root);
